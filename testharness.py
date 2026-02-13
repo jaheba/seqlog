@@ -18,7 +18,7 @@ log_handler = seqlog.log_to_seq(
     level=logging.INFO,
     auto_flush_timeout=0.2,
     additional_handlers=[logging.StreamHandler()],
-    override_root_logger=True
+    override_root_logger=True,
 )
 
 print("Running...")

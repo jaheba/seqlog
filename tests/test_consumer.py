@@ -7,6 +7,7 @@ test_seqlog
 
 Tests for `seqlog.consumer.QueueConsumer` module.
 """
+
 import logging
 from queue import Queue
 from threading import Event
@@ -21,10 +22,11 @@ from seqlog.consumer import QueueConsumer
 
 
 class TestLogRecordConsumer(object):
-
     def test_callable_failures(self):
-        lh = SeqLogHandler('localhost')
-        le = StructuredLogRecord('test', logging.INFO, '/dev/null', 1, 'Hello world!', (), None)
+        lh = SeqLogHandler("localhost")
+        le = StructuredLogRecord(
+            "test", logging.INFO, "/dev/null", 1, "Hello world!", (), None
+        )
         callable_called = False
 
         def handle_failure(e):
@@ -47,8 +49,11 @@ class TestLogRecordConsumer(object):
         batch_received = Event()
 
         def handler(record_batch):
-            assert len(record_batch) == 2, \
-                "Incorrect batch size (expected 2, but found {}.".format(len(record_batch))
+            assert len(record_batch) == 2, (
+                "Incorrect batch size (expected 2, but found {}.".format(
+                    len(record_batch)
+                )
+            )
 
             batch_received.set()
 
@@ -65,8 +70,11 @@ class TestLogRecordConsumer(object):
         batch_received = Event()
 
         def handler(record_batch):
-            assert len(record_batch) == 2, \
-                "Incorrect batch size (expected 2, but found {}.".format(len(record_batch))
+            assert len(record_batch) == 2, (
+                "Incorrect batch size (expected 2, but found {}.".format(
+                    len(record_batch)
+                )
+            )
 
             batch_received.set()
 
@@ -89,12 +97,17 @@ class TestLogRecordConsumer(object):
         batch_received = Event()
 
         def handler(record_batch):
-            assert len(record_batch) == 2, \
-                "Incorrect batch size (expected 2, but found {}.".format(len(record_batch))
+            assert len(record_batch) == 2, (
+                "Incorrect batch size (expected 2, but found {}.".format(
+                    len(record_batch)
+                )
+            )
 
             batch_received.set()
 
-        consumer = QueueConsumer("Test Consumer", record_queue, handler, batch_size=3, auto_flush_timeout=0.2)
+        consumer = QueueConsumer(
+            "Test Consumer", record_queue, handler, batch_size=3, auto_flush_timeout=0.2
+        )
         consumer.start()
 
         record_queue.put("Item1")

@@ -13,10 +13,7 @@ class StubStructuredLogHandler(logging.Handler):
         return len(self.records) == 0
 
     def pop(self):
-        return (
-            self.records.pop(),
-            self.messages.pop()
-        )
+        return (self.records.pop(), self.messages.pop())
 
     def pop_message(self):
         self.records.pop()
@@ -30,6 +27,4 @@ class StubStructuredLogHandler(logging.Handler):
 
     def emit(self, record):
         self.records.append(record)
-        self.messages.append(
-            self.format(record)
-        )
+        self.messages.append(self.format(record))

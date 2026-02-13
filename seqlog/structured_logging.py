@@ -2,9 +2,9 @@
 
 import base64
 import copy
-import json
 import importlib
 import inspect
+import json
 import logging
 import os
 import socket
@@ -12,9 +12,10 @@ import sys
 import typing as tp
 import warnings
 from datetime import datetime
-from dateutil.tz import tzlocal
 from queue import Queue
+
 import requests
+from dateutil.tz import tzlocal
 
 from seqlog.consumer import QueueConsumer
 from seqlog.feature_flags import FeatureFlag, is_feature_enabled
@@ -25,14 +26,14 @@ _well_known_logger_kwargs = {"extra", "exc_info", "func", "sinfo"}
 # Default global log properties.
 _default_global_log_props = {
     "MachineName": socket.gethostname(),
-    "ProcessId": os.getpid()
+    "ProcessId": os.getpid(),
 }
 
 # Global properties attached to all log entries.
 _global_log_props = _default_global_log_props
 # Whether the _global_log_props DOES NOT contain any callables
 _global_log_props_is_raw_dict = True
-_callback_on_failure = None     # type: tp.Callable[[Exception], None]
+_callback_on_failure = None  # type: tp.Callable[[Exception], None]
 
 
 def get_global_log_properties(logger_name=None):
@@ -103,7 +104,7 @@ def set_callback_on_failure(callback):  # type: (tp.Callable[[Exception], None])
     """
 
     global _callback_on_failure
-    assert callable(callback), 'Given callback is not callable'
+    assert callable(callback), "Given callback is not callable"
     _callback_on_failure = callback
 
 
@@ -112,9 +113,20 @@ class StructuredLogRecord(logging.LogRecord):
     An extended LogRecord that with custom properties to be logged to Seq.
     """
 
-    def __init__(self, name, level, pathname, lineno, msg, args,
-                 exc_info, func=None, sinfo=None, log_props=None, **kwargs):
-
+    def __init__(
+        self,
+        name,
+        level,
+        pathname,
+        lineno,
+        msg,
+        args,
+        exc_info,
+        func=None,
+        sinfo=None,
+        log_props=None,
+        **kwargs,
+    ):
         """
         Create a new StructuredLogRecord.
         :param name: The name of the logger that produced the log record.
@@ -130,7 +142,9 @@ class StructuredLogRecord(logging.LogRecord):
         :param kwargs: Keyword (named) message format arguments.
         """
 
-        super().__init__(name, level, pathname, lineno, msg, args, exc_info, func, sinfo, **kwargs)
+        super().__init__(
+            name, level, pathname, lineno, msg, args, exc_info, func, sinfo, **kwargs
+        )
 
         self.log_props = log_props or {}
 
@@ -146,8 +160,8 @@ class StructuredLogRecord(logging.LogRecord):
         :return: The formatted message.
         """
         if self.msg is None:
-            warnings.warn('You just passed a None as a message content!', UserWarning)
-            self.msg = ''
+            warnings.warn("You just passed a None as a message content!", UserWarning)
+            self.msg = ""
 
         # See https://docs.python.org/3/library/logging.html#logging.LogRecord.getMessage for details
         if not isinstance(self.msg, str):
@@ -160,7 +174,9 @@ class StructuredLogRecord(logging.LogRecord):
                 return self.msg.format(**self.log_props)
             except (KeyError, IndexError, ValueError):
                 # IndexError because sometimes the wrong log messages go like {existing_prop[0]}
-                return self.msg   # handle the situation where we have braces in the logging value
+                return (
+                    self.msg
+                )  # handle the situation where we have braces in the logging value
         else:
             return self.msg
 
@@ -171,8 +187,8 @@ class StructuredLogRecord(logging.LogRecord):
         """
 
         if self.msg is None:
-            warnings.warn('You just passed a None as a message content!', UserWarning)
-            self.msg = ''
+            warnings.warn("You just passed a None as a message content!", UserWarning)
+            self.msg = ""
 
         # See https://docs.python.org/3/library/logging.html#logging.LogRecord.getMessage for details
         if not isinstance(self.msg, str):
@@ -207,7 +223,9 @@ class StructuredLogger(logging.Logger):
     def _support_extra_properties(self):
         return is_feature_enabled(FeatureFlag.EXTRA_PROPERTIES)
 
-    def _log(self, level, msg, args, exc_info=None, extra=None, stack_info=False, **kwargs):
+    def _log(
+        self, level, msg, args, exc_info=None, extra=None, stack_info=False, **kwargs
+    ):
         """
         Called by public logger methods to generate a log entry.
         :param level: The level (severity) for the log entry.
@@ -237,14 +255,26 @@ class StructuredLogger(logging.Logger):
 
         if extra and self._support_extra_properties:
             for extra_prop in extra.keys():
-                log_props['Extra_' + extra_prop] = extra[extra_prop]
+                log_props["Extra_" + extra_prop] = extra[extra_prop]
 
         extra = extra or {}
-        extra['log_props'] = log_props
+        extra["log_props"] = log_props
 
         super()._log(level, msg, args, exc_info, extra, stack_info, stacklevel=2)
 
-    def makeRecord(self, name, level, fn, lno, msg, args, exc_info, func=None, extra=None, sinfo=None):
+    def makeRecord(
+        self,
+        name,
+        level,
+        fn,
+        lno,
+        msg,
+        args,
+        exc_info,
+        func=None,
+        extra=None,
+        sinfo=None,
+    ):
         """
         Create a LogRecord.
 
@@ -261,10 +291,23 @@ class StructuredLogger(logging.Logger):
         """
 
         # Do we have named format arguments?
-        if extra and 'log_props' in extra:
-            record = StructuredLogRecord(name, level, fn, lno, msg, args, exc_info, func, sinfo, extra['log_props'])
+        if extra and "log_props" in extra:
+            record = StructuredLogRecord(
+                name,
+                level,
+                fn,
+                lno,
+                msg,
+                args,
+                exc_info,
+                func,
+                sinfo,
+                extra["log_props"],
+            )
         else:
-            record = super().makeRecord(name, level, fn, lno, msg, args, exc_info, func, extra, sinfo)
+            record = super().makeRecord(
+                name, level, fn, lno, msg, args, exc_info, func, extra, sinfo
+            )
 
         return record
 
@@ -281,7 +324,9 @@ class StructuredRootLogger(logging.RootLogger):
 
         super().__init__(level)
 
-    def _log(self, level, msg, args, exc_info=None, extra=None, stack_info=False, **kwargs):
+    def _log(
+        self, level, msg, args, exc_info=None, extra=None, stack_info=False, **kwargs
+    ):
         """
         Called by public logger methods to generate a log entry.
 
@@ -307,11 +352,23 @@ class StructuredRootLogger(logging.RootLogger):
             log_props[prop] = kwargs[prop]
 
         extra = extra or {}
-        extra['log_props'] = log_props
+        extra["log_props"] = log_props
 
         super()._log(level, msg, args, exc_info, extra, stack_info)
 
-    def makeRecord(self, name, level, fn, lno, msg, args, exc_info, func=None, extra=None, sinfo=None):
+    def makeRecord(
+        self,
+        name,
+        level,
+        fn,
+        lno,
+        msg,
+        args,
+        exc_info,
+        func=None,
+        extra=None,
+        sinfo=None,
+    ):
         """
         Create a `LogRecord`.
 
@@ -328,10 +385,23 @@ class StructuredRootLogger(logging.RootLogger):
         """
 
         # Do we have named format arguments?
-        if extra and 'log_props' in extra:
-            return StructuredLogRecord(name, level, fn, lno, msg, args, exc_info, func, sinfo, extra['log_props'])
+        if extra and "log_props" in extra:
+            return StructuredLogRecord(
+                name,
+                level,
+                fn,
+                lno,
+                msg,
+                args,
+                exc_info,
+                func,
+                sinfo,
+                extra["log_props"],
+            )
 
-        return super().makeRecord(name, level, fn, lno, msg, args, exc_info, func, extra, sinfo)
+        return super().makeRecord(
+            name, level, fn, lno, msg, args, exc_info, func, extra, sinfo
+        )
 
 
 class ConsoleStructuredLogHandler(logging.Handler):
@@ -342,7 +412,7 @@ class ConsoleStructuredLogHandler(logging.Handler):
         msg = self.format(record)
 
         print(msg)
-        if hasattr(record, 'kwargs'):
+        if hasattr(record, "kwargs"):
             print("\tLog entry properties: {}".format(repr(record.kwargs)))
 
 
@@ -360,9 +430,9 @@ def best_effort_json_encode(arg):
             try:
                 return repr(arg)
             except TypeError:
-                return '<type %s>' % (type(arg), )
+                return "<type %s>" % (type(arg),)
     except ReferenceError:
-        return '<gone weak reference>'
+        return "<gone weak reference>"
     else:
         return arg
 
@@ -372,7 +442,14 @@ class SeqLogHandler(logging.Handler):
     Log handler that posts to Seq.
     """
 
-    def __init__(self, server_url, api_key=None, batch_size=10, auto_flush_timeout=None, json_encoder_class=None):
+    def __init__(
+        self,
+        server_url,
+        api_key=None,
+        batch_size=10,
+        auto_flush_timeout=None,
+        json_encoder_class=None,
+    ):
         """
         Create a new `SeqLogHandler`.
 
@@ -396,7 +473,9 @@ class SeqLogHandler(logging.Handler):
             self.session.headers["X-Seq-ApiKey"] = api_key
 
         json_encoder_class = json_encoder_class or json.encoder.JSONEncoder
-        self.json_encoder_class = _ensure_class(json_encoder_class, compatible_class=json.encoder.JSONEncoder)
+        self.json_encoder_class = _ensure_class(
+            json_encoder_class, compatible_class=json.encoder.JSONEncoder
+        )
 
         self.log_queue = Queue()
         self.consumer = QueueConsumer(
@@ -404,15 +483,15 @@ class SeqLogHandler(logging.Handler):
             queue=self.log_queue,
             callback=self.publish_log_batch,
             batch_size=batch_size,
-            auto_flush_timeout=auto_flush_timeout
+            auto_flush_timeout=auto_flush_timeout,
         )
         self.consumer.start()
 
     @property
     def server_url(self):
         if self._use_clef:
-            return self.base_server_url + 'ingest/clef'
-        return self.base_server_url + 'api/events/raw'
+            return self.base_server_url + "ingest/clef"
+        return self.base_server_url + "api/events/raw"
 
     @property
     def _use_clef(self):
@@ -459,7 +538,7 @@ class SeqLogHandler(logging.Handler):
         finally:
             super().close()
 
-    def publish_log_batch(self, batch):     # type: (tp.List[StructuredLogRecord]) -> None
+    def publish_log_batch(self, batch):  # type: (tp.List[StructuredLogRecord]) -> None
         """
         Publish a batch of log records.
 
@@ -481,9 +560,9 @@ class SeqLogHandler(logging.Handler):
             processed_records.append(resp)
 
         if self._use_clef:
-            request_body_json = '\r\n'.join(processed_records)
+            request_body_json = "\r\n".join(processed_records)
         else:
-            request_body_json = '{"Events": [%s]}' % (','.join(processed_records), )
+            request_body_json = '{"Events": [%s]}' % (",".join(processed_records),)
 
         self.acquire()
         response = None
@@ -491,8 +570,12 @@ class SeqLogHandler(logging.Handler):
             response = self.session.post(
                 self.server_url,
                 data=request_body_json,
-                headers={'Content-Type': "application/vnd.serilog.clef" if self._use_clef else 'application/json'},
-                stream=True  # prevent '362'
+                headers={
+                    "Content-Type": "application/vnd.serilog.clef"
+                    if self._use_clef
+                    else "application/json"
+                },
+                stream=True,  # prevent '362'
             )
             response.raise_for_status()
         except requests.RequestException as requestFailed:
@@ -502,11 +585,20 @@ class SeqLogHandler(logging.Handler):
 
                 # Attempt to log error response
                 if not requestFailed.response:
-                    _log_logger_error('response from Seq was unavailable.', requestFailed)
+                    _log_logger_error(
+                        "response from Seq was unavailable.", requestFailed
+                    )
                 elif not requestFailed.response.text:
-                    _log_logger_error('response body from Seq was empty.', requestFailed)
+                    _log_logger_error(
+                        "response body from Seq was empty.", requestFailed
+                    )
                 else:
-                    _log_logger_error('response body from Seq:\n\n{0}'.format(requestFailed.response.text), requestFailed)
+                    _log_logger_error(
+                        "response body from Seq:\n\n{0}".format(
+                            requestFailed.response.text
+                        ),
+                        requestFailed,
+                    )
         finally:
             self.release()
 
@@ -554,15 +646,15 @@ class SeqLogHandler(logging.Handler):
             "Timestamp": _get_local_timestamp(record),
             "Level": logging.getLevelName(record.levelno),
             "MessageTemplate": message_template,
-            "Properties": get_global_log_properties(logger_name)
+            "Properties": get_global_log_properties(logger_name),
         }
 
-        if hasattr(record, 'args'):
+        if hasattr(record, "args"):
             # Standard (unnamed) format arguments (use 0-based index as property name).
-            for (arg_index, arg) in enumerate(record.args or []):
+            for arg_index, arg in enumerate(record.args or []):
                 event_data["Properties"][str(arg_index)] = arg
 
-        if hasattr(record, 'log_props'):
+        if hasattr(record, "log_props"):
             # assume record is StructuredLogRecord
             for prop_name in record.log_props.keys():
                 event_data["Properties"][prop_name] = record.log_props[prop_name]
@@ -582,17 +674,27 @@ class SeqLogHandler(logging.Handler):
             event_data["Exception"] = record.stack_info
         elif isinstance(record.exc_info, tuple):
             # Exception info is present
-            if record.exc_info[0] is None and self._support_stack_info and record.stack_info:
-                event_data["Exception"] = "{0}--NoException\n{1}".format(logging.getLevelName(record.levelno), record.stack_info)
+            if (
+                record.exc_info[0] is None
+                and self._support_stack_info
+                and record.stack_info
+            ):
+                event_data["Exception"] = "{0}--NoException\n{1}".format(
+                    logging.getLevelName(record.levelno), record.stack_info
+                )
             else:
-                event_data["Exception"] = record.exc_text = self.formatter.formatException(record.exc_info)
+                event_data["Exception"] = record.exc_text = (
+                    self.formatter.formatException(record.exc_info)
+                )
         elif isinstance(record.exc_info, str):
             event_data["Exception"] = record.exc_info
         elif record.exc_info:
             # Exception info needs to be captured
             exc_info = sys.exc_info()
             if exc_info and exc_info[0] is not None:
-                event_data["Exception"] = record.exc_text = self.formatter.formatException(record.exc_info)
+                event_data["Exception"] = record.exc_text = (
+                    self.formatter.formatException(record.exc_info)
+                )
 
         return event_data
 
@@ -620,19 +722,19 @@ class SeqLogHandler(logging.Handler):
         }
         props = {}
         for key, value in get_global_log_properties(logger_name).items():
-            if key == 'trace_id':
-                props['@tr'] = value
-            elif key == 'span_id':
-                props['@sp'] = value
+            if key == "trace_id":
+                props["@tr"] = value
+            elif key == "span_id":
+                props["@sp"] = value
             else:
                 props[key] = value
         event_data.update(**props)
 
-        if hasattr(record, 'args'):
+        if hasattr(record, "args"):
             # Standard (unnamed) format arguments (use 0-based index as property name).
             event_data["@r"] = [str(arg) for arg in record.args]
 
-        if hasattr(record, 'log_props'):
+        if hasattr(record, "log_props"):
             # assume record is StructuredLogRecord
             event_data.update(**record.log_props)
 
@@ -650,17 +752,27 @@ class SeqLogHandler(logging.Handler):
             event_data["@x"] = record.stack_info
         elif isinstance(record.exc_info, tuple):
             # Exception info is present
-            if record.exc_info[0] is None and self._support_stack_info and record.stack_info:
-                event_data["@x"] = "{0}--NoException\n{1}".format(logging.getLevelName(record.levelno), record.stack_info)
+            if (
+                record.exc_info[0] is None
+                and self._support_stack_info
+                and record.stack_info
+            ):
+                event_data["@x"] = "{0}--NoException\n{1}".format(
+                    logging.getLevelName(record.levelno), record.stack_info
+                )
             else:
-                event_data["@x"] = record.exc_text = self.formatter.formatException(record.exc_info)
+                event_data["@x"] = record.exc_text = self.formatter.formatException(
+                    record.exc_info
+                )
         elif isinstance(record.exc_info, str):
             event_data["@x"] = record.exc_info
         elif record.exc_info:
             # Exception info needs to be captured
             exc_info = sys.exc_info()
             if exc_info and exc_info[0] is not None:
-                event_data["@x"] = record.exc_text = self.formatter.formatException(record.exc_info)
+                event_data["@x"] = record.exc_text = self.formatter.formatException(
+                    record.exc_info
+                )
 
         return event_data
 
@@ -676,12 +788,9 @@ def _get_local_timestamp(record, use_clef=False):
     :rtype: str
     """
 
-    timestamp = datetime.fromtimestamp(
-        timestamp=record.created,
-        tz=tzlocal()
-    )
+    timestamp = datetime.fromtimestamp(timestamp=record.created, tz=tzlocal())
 
-    return timestamp.isoformat(sep='T' if use_clef else ' ')
+    return timestamp.isoformat(sep="T" if use_clef else " ")
 
 
 def _ensure_class(class_or_class_name, compatible_class=None):
@@ -695,10 +804,8 @@ def _ensure_class(class_or_class_name, compatible_class=None):
 
     target_class = class_or_class_name
     if isinstance(class_or_class_name, str):
-        name_parts = class_or_class_name.split('.')
-        module_name = '.'.join(
-            name_parts[:-1]
-        )
+        name_parts = class_or_class_name.split(".")
+        module_name = ".".join(name_parts[:-1])
         target_class_name = name_parts[-1]
 
         # Raises ModuleNotFoundError if we can't resolve part of the module path
@@ -709,16 +816,14 @@ def _ensure_class(class_or_class_name, compatible_class=None):
             raise ImportError("Class not found: '{}'.".format(class_or_class_name))
 
     if not inspect.isclass(target_class):
-        raise TypeError(
-            "'{}' is not a class.".format(class_or_class_name)
-        )
+        raise TypeError("'{}' is not a class.".format(class_or_class_name))
 
     if compatible_class and not issubclass(target_class, compatible_class):
         raise ValueError(
             "Class '{}' does not derive from '{}.{}'.".format(
                 class_or_class_name,
                 compatible_class.__module__,
-                compatible_class.__name__
+                compatible_class.__name__,
             )
         )
 
@@ -735,13 +840,13 @@ def _encode_bytes_if_required(data):
     :return: If the data is represented as bytes, an equivalent UTF8 or Base64-encoded string; otherwise, the original data.
     """
 
-    if (not isinstance(data, bytes)):
+    if not isinstance(data, bytes):
         return data
 
     try:
-        data = data.decode('utf8')
+        data = data.decode("utf8")
     except UnicodeDecodeError:
-        data = base64.encodebytes(data).decode('ascii')
+        data = base64.encodebytes(data).decode("ascii")
 
     return data
 
@@ -754,5 +859,5 @@ def _log_logger_error(message: str, exception: Exception = None):
     :param exception: An exception representing the error.
     """
 
-    if (not _callback_on_failure):
-        sys.stderr.write('Logging error - {0}\n\n{1}\n\n'.format(message, exception))
+    if not _callback_on_failure:
+        sys.stderr.write("Logging error - {0}\n\n{1}\n\n".format(message, exception))

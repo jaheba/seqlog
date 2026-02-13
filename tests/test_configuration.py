@@ -7,6 +7,7 @@ test_seqlog
 
 Tests for `seqlog.config_from_*` module.
 """
+
 import os
 
 import yaml
@@ -42,12 +43,12 @@ formatters:
 class TestConfiguration(object):
     def test_valid_config(self):
         try:
-            with open('test', 'w', encoding='utf-8') as w_out:
+            with open("test", "w", encoding="utf-8") as w_out:
                 w_out.write(CFG_CONTENT)
-            configure_from_file('test')
+            configure_from_file("test")
 
-            with open('test', 'r', encoding='utf-8') as r_in:
+            with open("test", "r", encoding="utf-8") as r_in:
                 dct = yaml.load(r_in, Loader=yaml.Loader)
                 configure_from_dict(dct)
         finally:
-            os.unlink('test')
+            os.unlink("test")

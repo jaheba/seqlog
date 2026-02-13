@@ -8,20 +8,24 @@ class FeatureFlag(Enum):
     Well-known feature flags.
     """
 
-    EXTRA_PROPERTIES = 1  #: Support passing of additional properties to log via the `extra` argument?
+    EXTRA_PROPERTIES = (
+        1  #: Support passing of additional properties to log via the `extra` argument?
+    )
 
     STACK_INFO = 2  #: Support attaching of stack-trace information (if available) to log records?
 
-    IGNORE_SEQ_SUBMISSION_ERRORS = 3   #: Ignore errors encountered while sending log records to Seq?
+    IGNORE_SEQ_SUBMISSION_ERRORS = (
+        3  #: Ignore errors encountered while sending log records to Seq?
+    )
 
-    USE_CLEF = 4    #: Use more modern API to submit log entries
+    USE_CLEF = 4  #: Use more modern API to submit log entries
 
 
 _features = {
     FeatureFlag.EXTRA_PROPERTIES: False,
     FeatureFlag.STACK_INFO: False,
     FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS: False,
-    FeatureFlag.USE_CLEF: False
+    FeatureFlag.USE_CLEF: False,
 }
 
 

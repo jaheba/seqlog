@@ -79,7 +79,7 @@ class QueueConsumer:
         self.consumer_thread = Thread(
             name="Queue consumer ({})".format(self.name),
             target=self._queue_processor,
-            daemon=True
+            daemon=True,
         )
         self.is_running = True
         self.consumer_thread.start()

@@ -8,19 +8,35 @@ import yaml
 from seqlog.feature_flags import FeatureFlag, configure_feature
 from seqlog.structured_logging import StructuredLogger, StructuredRootLogger
 from seqlog.structured_logging import SeqLogHandler, ConsoleStructuredLogHandler
-from seqlog.structured_logging import get_global_log_properties as _get_global_log_properties
-from seqlog.structured_logging import set_global_log_properties as _set_global_log_properties
-from seqlog.structured_logging import clear_global_log_properties as _clear_global_log_properties
-from seqlog.structured_logging import reset_global_log_properties as _reset_global_log_properties
-from seqlog.structured_logging import set_callback_on_failure as _set_callback_on_failure
+from seqlog.structured_logging import (
+    get_global_log_properties as _get_global_log_properties,
+)
+from seqlog.structured_logging import (
+    set_global_log_properties as _set_global_log_properties,
+)
+from seqlog.structured_logging import (
+    clear_global_log_properties as _clear_global_log_properties,
+)
+from seqlog.structured_logging import (
+    reset_global_log_properties as _reset_global_log_properties,
+)
+from seqlog.structured_logging import (
+    set_callback_on_failure as _set_callback_on_failure,
+)
 
-__author__ = 'Adam Friedman'
-__email__ = 'tintoy@tintoy.io'
-__version__ = '0.4.2'
+__author__ = "Adam Friedman"
+__email__ = "tintoy@tintoy.io"
+__version__ = "0.4.2"
 
 
-def configure_from_file(file_name, override_root_logger=True, support_extra_properties=False, support_stack_info=False, ignore_seq_submission_errors=False,
-                        use_clef=False):
+def configure_from_file(
+    file_name,
+    override_root_logger=True,
+    support_extra_properties=False,
+    support_stack_info=False,
+    ignore_seq_submission_errors=False,
+    use_clef=False,
+):
     """
     Configure Seq logging using YAML-format configuration file.
 
@@ -42,7 +58,9 @@ def configure_from_file(file_name, override_root_logger=True, support_extra_prop
 
     configure_feature(FeatureFlag.EXTRA_PROPERTIES, support_extra_properties)
     configure_feature(FeatureFlag.STACK_INFO, support_stack_info)
-    configure_feature(FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS, ignore_seq_submission_errors)
+    configure_feature(
+        FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS, ignore_seq_submission_errors
+    )
     configure_feature(FeatureFlag.USE_CLEF, use_clef)
 
     with open(file_name) as config_file:
@@ -51,9 +69,15 @@ def configure_from_file(file_name, override_root_logger=True, support_extra_prop
     configure_from_dict(config, override_root_logger, True)
 
 
-def configure_from_dict(config, override_root_logger=True, use_structured_logger=True, support_extra_properties=None,
-                        support_stack_info=None, ignore_seq_submission_errors=None,
-                        use_clef=None):
+def configure_from_dict(
+    config,
+    override_root_logger=True,
+    use_structured_logger=True,
+    support_extra_properties=None,
+    support_stack_info=None,
+    ignore_seq_submission_errors=None,
+    use_clef=None,
+):
     """
     Configure Seq logging using a dictionary.
 
@@ -79,7 +103,9 @@ def configure_from_dict(config, override_root_logger=True, use_structured_logger
 
     configure_feature(FeatureFlag.EXTRA_PROPERTIES, support_extra_properties)
     configure_feature(FeatureFlag.STACK_INFO, support_stack_info)
-    configure_feature(FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS, ignore_seq_submission_errors)
+    configure_feature(
+        FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS, ignore_seq_submission_errors
+    )
     configure_feature(FeatureFlag.USE_CLEF, use_clef)
 
     if override_root_logger:
@@ -92,14 +118,21 @@ def configure_from_dict(config, override_root_logger=True, use_structured_logger
     logging.config.dictConfig(config)
 
 
-def log_to_seq(server_url, api_key=None, level=logging.WARNING,
-               batch_size=10, auto_flush_timeout=None,
-               additional_handlers=None, override_root_logger=False,
-               json_encoder_class=None, support_extra_properties=False,
-               support_stack_info=False,
-               ignore_seq_submission_errors=False,
-               use_clef=False,
-               **kwargs):
+def log_to_seq(
+    server_url,
+    api_key=None,
+    level=logging.WARNING,
+    batch_size=10,
+    auto_flush_timeout=None,
+    additional_handlers=None,
+    override_root_logger=False,
+    json_encoder_class=None,
+    support_extra_properties=False,
+    support_stack_info=False,
+    ignore_seq_submission_errors=False,
+    use_clef=False,
+    **kwargs,
+):
     """
     Configure the logging system to send log entries to Seq.
 
@@ -129,7 +162,9 @@ def log_to_seq(server_url, api_key=None, level=logging.WARNING,
 
     configure_feature(FeatureFlag.EXTRA_PROPERTIES, support_extra_properties)
     configure_feature(FeatureFlag.STACK_INFO, support_stack_info)
-    configure_feature(FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS, ignore_seq_submission_errors)
+    configure_feature(
+        FeatureFlag.IGNORE_SEQ_SUBMISSION_ERRORS, ignore_seq_submission_errors
+    )
     configure_feature(FeatureFlag.USE_CLEF, use_clef)
 
     logging.setLoggerClass(StructuredLogger)
@@ -138,24 +173,27 @@ def log_to_seq(server_url, api_key=None, level=logging.WARNING,
         _override_root_logger()
 
     log_handlers = [
-        SeqLogHandler(server_url, api_key, batch_size, auto_flush_timeout, json_encoder_class)
+        SeqLogHandler(
+            server_url, api_key, batch_size, auto_flush_timeout, json_encoder_class
+        )
     ]
 
     if additional_handlers:
         for additional_handler in additional_handlers:
             log_handlers.append(additional_handler)
 
-    logging.basicConfig(
-        style='{',
-        handlers=log_handlers,
-        level=level,
-        **kwargs
-    )
+    logging.basicConfig(style="{", handlers=log_handlers, level=level, **kwargs)
 
     return log_handlers[0]
 
 
-def log_to_console(level=logging.WARNING, override_root_logger=False, support_extra_properties=False, support_stack_info=False, **kwargs):
+def log_to_console(
+    level=logging.WARNING,
+    override_root_logger=False,
+    support_extra_properties=False,
+    support_stack_info=False,
+    **kwargs,
+):
     """
     Configure the logging system to send log entries to the console.
 
@@ -180,12 +218,7 @@ def log_to_console(level=logging.WARNING, override_root_logger=False, support_ex
         _override_root_logger()
 
     logging.basicConfig(
-        style='{',
-        handlers=[
-            ConsoleStructuredLogHandler()
-        ],
-        level=level,
-        **kwargs
+        style="{", handlers=[ConsoleStructuredLogHandler()], level=level, **kwargs
     )
 
 
