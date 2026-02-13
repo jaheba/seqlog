@@ -469,6 +469,9 @@ class SeqLogHandler(logging.Handler):
 
         self.session = requests.Session()
 
+        if api_key is None:
+            api_key = os.environ.get("SEQ_API_KEY")
+
         if api_key:
             self.session.headers["X-Seq-ApiKey"] = api_key
 
